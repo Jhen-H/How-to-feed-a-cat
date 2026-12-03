@@ -825,7 +825,8 @@ body {
     }
 
     .allCat {
-        margin-top: 15%; 
+        top: 45%;
+        margin-top: 0;
     }
     
     .funButton {
