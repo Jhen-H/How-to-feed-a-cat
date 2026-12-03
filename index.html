@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to feed a cat</title>
     <link rel="icon" href="./img/icon.png">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous"></script>
     <link rel="stylesheet" href="./Index.css">
 </head>
 
@@ -70,16 +72,17 @@
                     </div>
                 </div>
                 <div class="totalmoney">
-                    花費: <span id="money">5000</span> 元
+                    花費: <span id="money">0</span> 元
                 </div>
+                <button type="button" id="restartBtn">重新開始</button>
             </div>
 
 
             <div class="funButton">
-                <div><img src="./img/food.png" id="food" title=餵食&#10;飽足感+15&#10;健康值+5&#10;快樂度+5></div>
-                <div><img src="./img/water.png" id="water" title=換水&#10;清潔值+10&#10;健康值+5&#10;快樂度+5></div>
-                <div><img src="./img/clean.png" id="clean" title=鏟貓砂&#10;清潔值+3&#10;健康值+5></div>
-                <div><img src="./img/toy.png" id="toy" title=玩耍&#10;快樂度+15></div>
+                <div><img src="./img/food.png" id="food" title=餵食&#10;飽足感+15&#10;健康值+3&#10;快樂度+3></div>
+                <div><img src="./img/water.png" id="water" title=換水&#10;清潔值+8&#10;健康值+5></div>
+                <div><img src="./img/clean.png" id="clean" title=鏟貓砂&#10;清潔值+15&#10;健康值+3&#10;快樂度+2></div>
+                <div><img src="./img/toy.png" id="toy" title=玩耍&#10;快樂度+15&#10;健康值+2></div>
             </div>
         </div>
 
@@ -91,8 +94,92 @@
         </div>
 
         <span id="showReportLink">
-            <a href="./report.html" id="reportLink">查看養貓成果報告</a>
+            <a href="./report.html" id="reportLink">成果報告（0/30）</a>
         </span>
+
+<div id="costModal" class="meg costmodal" style="display:none;">
+            <div class="costbox">
+                <h3>養貓基本花費估算</h3>
+                <p>勾選需要的項目並調整金額，已完成的項目可取消勾選。</p>
+                <div class="costitem" data-min="200" data-max="500" data-value="200">
+                    <label><input type="checkbox" checked><span>驅蟲<small>200–500 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="驅蟲減少 100 元">－</button>
+                        <span class="costvalue">200</span>
+                        <button type="button" class="plus" aria-label="驅蟲增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="1500" data-max="3600" data-value="1500">
+                    <label><input type="checkbox" checked><span>體檢<small>1,500–5,000 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="體檢減少 100 元">－</button>
+                        <span class="costvalue">1,500</span>
+                        <button type="button" class="plus" aria-label="體檢增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="1200" data-max="1500" data-value="1200">
+                    <label><input type="checkbox" checked><span>預防針<small>1,200–1,500 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="預防針減少 100 元">－</button>
+                        <span class="costvalue">1,200</span>
+                        <button type="button" class="plus" aria-label="預防針增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="1500" data-max="3000" data-value="1500">
+                    <label><input type="checkbox" checked><span>結紮<small>1,500–3,000 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="結紮減少 100 元">－</button>
+                        <span class="costvalue">1,500</span>
+                        <button type="button" class="plus" aria-label="結紮增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="300" data-max="1000" data-value="300">
+                    <label><input type="checkbox" checked><span>晶片<small>300–1000 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="晶片減少 100 元">－</button>
+                        <span class="costvalue">300</span>
+                        <button type="button" class="plus" aria-label="晶片增加 100 元">＋</button>
+                    </div>
+                </div>
+                  <p class="costgroup">養貓用品</p>
+                <div class="costitem" data-min="300" data-max="600" data-value="300">
+                    <label><input type="checkbox" checked><span>貓碗水盆<small>300–1000 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="貓碗水盆減少 100 元">－</button>
+                        <span class="costvalue">300</span>
+                        <button type="button" class="plus" aria-label="貓碗水盆增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="800" data-max="1500" data-value="400">
+                    <label><input type="checkbox" checked><span>貓砂盆<small>400–1,500 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="貓砂盆減少 100 元">－</button>
+                        <span class="costvalue">400</span>
+                        <button type="button" class="plus" aria-label="貓砂盆增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="500" data-max="1000" data-value="500">
+                    <label><input type="checkbox" checked><span>首批飼料<small>500–2,500 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="首批飼料減少 100 元">－</button>
+                        <span class="costvalue">500</span>
+                        <button type="button" class="plus" aria-label="首批飼料增加 100 元">＋</button>
+                    </div>
+                </div>
+                <div class="costitem" data-min="600" data-max="1200" data-value="300">
+                    <label><input type="checkbox" checked><span>首批貓砂<small>300–800 元</small></span></label>
+                    <div class="stepper">
+                        <button type="button" class="minus" aria-label="首批貓砂減少 100 元">－</button>
+                        <span class="costvalue">300</span>
+                        <button type="button" class="plus" aria-label="首批貓砂增加 100 元">＋</button>
+                    </div>
+                </div>
+                <p class="costnote">飼料、貓砂為首月預估。遊戲中用完時，可在左側選單補買。</p>
+                <div class="costsum">初次花費合計：<span id="costTotal">0</span> 元</div>
+                <button type="button" id="costConfirm">確認，開始養貓</button>
+            </div>
+        </div>
+
     </div>
 
     <script src="./Index.js"></script>

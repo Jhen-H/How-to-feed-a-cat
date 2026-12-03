@@ -1,14 +1,25 @@
 let currentMoney = parseInt($("#money").text());
 
-function resetGame() {
-    localStorage.removeItem('myCatGameStats'); // 清除數據
-    window.location.href = "index.html";        // 跳轉
+const SAVE_KEY = 'myCatSave';
+const REPORT_THRESHOLD = 30;
+ 
+function readSave() {
+    try {
+        const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+        return data && data.stats && data.audit ? data : null;
+    } catch (e) {
+        return null;
+    }
 }
+ 
+function backToGame() {
+    window.location.href = "index.html"; // 返回遊戲，紀錄保留
+    }
 
 $("#result").addClass("enabled")
 $("#comeback").addClass("enabled").on("click", function () {
     // 檢查是否擁有 enabled class (確保符合你的狀態邏輯)
-    resetGame();
+    backToGame();
 });
 
 const knowledgeData = {
@@ -66,12 +77,13 @@ $(document).ready(function () {
 
 
     function showFinalReport() {
-        // 1. 從 localStorage 讀取數據
-        // const data = JSON.parse(localStorage.getItem('finalReport')) || { totalClicks: 0, totalSpent: 0 };
+       const saved = readSave();
+        const clicks = saved ? saved.audit.totalClicks : 0;
 
-        const savedStats = JSON.parse(localStorage.getItem('myCatGameStats'));
-
-        if (savedStats) {
+        if (clicks >= REPORT_THRESHOLD) {
+            const savedStats = saved.audit;
+            const totalSpent = saved.stats.money;
+            const careSpent = totalSpent - savedStats.initialCost;
             // 判斷邏輯
             let score = "";
             if (savedStats.timesSick >= 3 && savedStats.lowEnergyCount > 5) {
@@ -86,7 +98,9 @@ $(document).ready(function () {
             let reportHTML = `
             <h2>養貓成果報告</h2>
             <p>總互動次數：${savedStats.totalClicks}</p>
-            <p>總花費：$${savedStats.totalSpent}</p>
+            <p>初始花費：$${savedStats.initialCost}</p>
+            <p>飼養花費：$${careSpent}</p>
+            <p>總花費：$${totalSpent}</p>
             <p>生病次數：${savedStats.timesSick}</p>
             <p>疏於照顧：${savedStats.lowEnergyCount}</p>
             <h3 style="color:#f9ca90; margin-top:20px;">${score}</h3>
@@ -94,7 +108,7 @@ $(document).ready(function () {
 
             $("#repText").html(reportHTML);
         } else {
-            $("#repText").html("<p>目前還沒有飼養數據喔！先去照顧貓咪吧！</p>");
+            $("#repText").html(`<p>成功互動滿 ${REPORT_THRESHOLD} 次才能看成果喔！<br>目前 ${clicks}/${REPORT_THRESHOLD}先去照顧貓咪吧！</p>`);
         }
         $("#report").fadeIn();
     }

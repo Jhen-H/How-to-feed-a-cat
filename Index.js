@@ -1,31 +1,6 @@
-$(document).ready(function() {
-    // 瀏覽器暫存空間 檢查是否有紀錄 沒紀錄的話展示資訊
-    if (!sessionStorage.getItem('hasSeenCostInfo')) {
-        showCostInfo();
-    // 展示後設定已有紀錄
-        sessionStorage.setItem('hasSeenCostInfo', 'true');
-    }
-});
-
-function showCostInfo() {
-    let costText = `
-        <h3 style="color:#f9ca90;">養貓基本須知</h3>
-        <p style="text-align:left; font-size:14px;">
-            不管是領養還是購買，都需要準備以下花費：<br>
-            • 驅蟲：200-500元<br>
-            • 體檢：1,500-3,600元<br>
-            • 預防針：1,200-1,500元<br>
-            • 結紮：1,500-3,000元<br>
-            • 晶片：300元<br>
-            • 飼料、貓砂、碗、砂盆等：每月固定支出<br>
-            <br><strong>粗估初次花費約 $5,000 元！</strong>
-        </p>
-    `;
-    
-    $("#megText").html(costText);
-    $("#message").fadeIn();
-}
-
+const SAVE_KEY = 'myCatSave';     // 遊戲存檔
+const REPORT_THRESHOLD = 30;      // 成功互動幾次後開放成果報告
+let gameStarted = false;          // 按下花費確認後才開始扣能量
 
 let catInterval;
 let isProcessing = false;
@@ -35,9 +10,8 @@ const catActions = ['#myCat', '#myCatRight', '#myCatLeft', '#myCatIn', '#myCatUp
 let gameStats = {
     foodClicks: 0,
     litterClicks: 0,
-    totalSpent: 0,
-    foodLimit: 5,
-    litterLimit: 10,
+    foodLimit: 6,
+    litterLimit: 5,
     isLocked: false
 };
 
@@ -47,28 +21,108 @@ let gameAudit = {
     totalClicks: 0,
     timesSick: 0,
     lowEnergyCount: 0,
-    saveData: function () {
-        localStorage.setItem('myCatGameStats', JSON.stringify(this));
-    },
-
-    loadData: function () {
-        const saved = localStorage.getItem('myCatGameStats');
-        if (saved) Object.assign(this, JSON.parse(saved));
-    }
+     initialCost: 0
 };
 
-$(document).ready(function() {
-    gameAudit.loadData(); // 頁面一載入，馬上把舊紀錄讀進來
-    console.log("遊戲紀錄已載入：", gameAudit);
-});
+   // 存檔：能量、花費、物資與統計全部保留
+function saveGame() {
+    if (!gameStarted) return;
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+            stats: stats,
+            foodClicks: gameStats.foodClicks,
+            litterClicks: gameStats.litterClicks,
+            audit: gameAudit,
+            hasRecordedLowEnergy: hasRecordedLowEnergy
+        }));
+    } catch (e) {
+        console.warn("無法儲存遊戲紀錄", e);
+    }
+}
+
+function readSave() {
+    try {
+        const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+        return data && data.stats && data.audit ? data : null;
+    } catch (e) {
+        return null;
+    }
+}
+ 
+// 接續上次的紀錄
+function restoreGame(data) {
+    Object.assign(stats, data.stats);
+    Object.assign(gameAudit, data.audit);
+    gameStats.foodClicks = data.foodClicks || 0;
+    gameStats.litterClicks = data.litterClicks || 0;
+    hasRecordedLowEnergy = !!data.hasRecordedLowEnergy;
+    gameStarted = true;
+ 
+    $("#money").text(stats.money);
+    ['full', 'clean', 'health', 'happy'].forEach(function (type) {
+        $(`#${type}bar`).css("width", stats[type] + "%")
+            .closest('.energybar').toggleClass("danger", stats[type] < 30);
+    });
+ 
+    refreshLock();
+}
 
 function trackEvent(type, value = 1) {
     if (type === 'click') gameAudit.totalClicks += value;
     if (type === 'seedoctor') gameAudit.timesSick += value;
     if (type === 'lowEnergy') gameAudit.lowEnergyCount += value;
     
-    // 每發生一次事件，就自動存檔一次
-    gameAudit.saveData();
+     saveGame();
+}
+ 
+// 成果報告按鈕：未達門檻顯示灰底與進度
+function updateReportButton() {
+    const ready = gameAudit.totalClicks >= REPORT_THRESHOLD;
+    $("#showReportLink").toggleClass("waiting", !ready);
+    $("#reportLink")
+        .text(ready ? "查看養貓成果報告" : `成果報告（${gameAudit.totalClicks}/${REPORT_THRESHOLD}）`);
+}
+ 
+// 初始花費選單
+function setupCostPicker() {
+    const $items = $("#costModal .costitem");
+ 
+    function refresh() {
+        let total = 0;
+        $items.each(function () {
+            const $item = $(this);
+            const checked = $item.find("input").prop("checked");
+            const value = Number($item.data("value"));
+            $item.toggleClass("off", !checked);
+            $item.find(".costvalue").text(value.toLocaleString());
+            $item.find(".minus").prop("disabled", !checked || value <= Number($item.data("min")));
+            $item.find(".plus").prop("disabled", !checked || value >= Number($item.data("max")));
+            if (checked) total += value;
+        });
+        $("#costTotal").text(total.toLocaleString());
+        return total;
+    }
+ 
+    $items.find("input").on("change", refresh);
+    $items.find(".minus, .plus").on("click", function () {
+        const $item = $(this).closest(".costitem");
+        const step = $(this).hasClass("plus") ? 100 : -100;
+        const next = Number($item.data("value")) + step;
+        $item.data("value", Math.min(Number($item.data("max")), Math.max(Number($item.data("min")), next)));
+        refresh();
+    });
+ 
+    $("#costConfirm").on("click", function () {
+        if (gameStarted) return;
+        gameAudit.initialCost = refresh();
+        stats.money = gameAudit.initialCost;
+        $("#money").text(stats.money);
+        gameStarted = true;
+        saveGame();
+        $("#costModal").fadeOut();
+    });
+ 
+    refresh();
 }
 
 
@@ -90,8 +144,10 @@ function monitorStats() {
 function lockGame(msg, reason) {
     gameStats.isLocked = true;
     gameStats.lockReason = reason;
+     $("#message").stop(true, true);
     $("#megText").html(msg);
     $("#message").fadeIn();
+    checkCostButtons(); // 鎖定當下就啟用按鈕並滑出選單
 }
 
 function unlockGame() {
@@ -102,16 +158,28 @@ function unlockGame() {
     });
 }
 
+// 依目前物資與健康狀況決定要鎖定或解鎖
+function refreshLock() {
+    if (gameStats.foodClicks >= gameStats.foodLimit) {
+        lockGame("飼料吃完了！<br> 快幫小貓買新乾乾", 'food');
+    } else if (gameStats.litterClicks >= gameStats.litterLimit) {
+        lockGame("貓砂不夠了！ <br> 趕快買回來補充", 'litter');
+    } else if ($(".energybar").hasClass("danger")) {
+        lockGame("貓咪現在生病中，請先去獸醫檢查！", 'sick');
+    } else {
+        unlockGame();
+    }
+    checkCostButtons();
+}
 
 function resetCat() {
     $(".allCat").not("#playing").not("#playing1").stop(true, true).hide();
-    // clearInterval(catInterval);
-    // $(".allCat").stop(true, true).hide();
 }
 
 function finishAction() {
     $("#playing, #playing1").stop(true, true).hide();
     isBusy = false;
+    $(".funButton").removeClass("busy"); // 動畫結束，恢復按鈕
     resetCat();
     $('#myCat').fadeIn("slow");
     currentCat = '#myCat';
@@ -124,7 +192,7 @@ let stats = {
     clean: 80,
     health: 80,
     happy: 80,
-    money: 5000
+    money: 0
 };
 
 // 能量更新函式
@@ -169,12 +237,9 @@ function updateStats(updates, checkUI = true) {
             $thisbar.removeClass("danger");
         }
     }
-
-    // if (checkUI || $(".energybar").hasClass("danger")) {
         checkCostButtons();
-        // }
         monitorStats();
-        
+        saveGame();
 }
 
 // 物資檢查
@@ -183,6 +248,7 @@ function checkStatus(action) {
         gameStats.foodClicks++;
         if (gameStats.foodClicks >= gameStats.foodLimit) {
             lockGame("飼料吃完了！<br> 快幫小貓買新乾乾", 'food');
+            saveGame();
             return false; // 代表「不能繼續」
         }
     }
@@ -191,6 +257,7 @@ function checkStatus(action) {
         gameStats.litterClicks++;
         if (gameStats.litterClicks >= gameStats.litterLimit) {
             lockGame("貓砂不夠了！ <br> 趕快買回來補充", 'litter');
+            saveGame();
             return false;
         }
     }
@@ -204,6 +271,8 @@ function checkCostButtons() {
     $("#buyFood").toggleClass("enabled", gameStats.foodClicks >= gameStats.foodLimit);
     $("#buyLitter").toggleClass("enabled", gameStats.litterClicks >= gameStats.litterLimit);
     $("#doctor").toggleClass("enabled", isEmergency);
+    // 只要有任何按鈕可用，左側選單就自動滑出
+    $(".cost").toggleClass("open", $(".cost li.enabled").length > 0);
 }
 
 // 玩耍動畫
@@ -265,21 +334,26 @@ function changeState(action) {
         return;
     }
 
-    //檢查物資是否足夠
-    if (!checkStatus(action)) return;
+    if (isBusy) return; // 如果已經有人執行動畫 中斷函式
 
+    // 先檢查是否吃飽，吃飽時不消耗飼料
     if (action === 'eat' && stats.full >= 100) {
         $("#megText").html("吃太多囉!!<br>要變阿嬤養的貓了>_<");
         $("#message").fadeIn();
         return;
     }
+    
+     //檢查物資是否足夠
+    if (!checkStatus(action)) return;
 
-    if (isBusy) return; // 如果已經有人執行動畫 中斷函式
     isBusy = true;
+     $(".funButton").addClass("busy"); // 動畫期間按鈕變淡、不可點
     resetCat();
+    trackEvent('click', 1);           // 只計算成功的動作
+    updateReportButton();
 
     if (action === 'eat') {
-        updateStats({ full: 15, health: 5, happy: 3 }, false);
+        updateStats({ full: 15, health: 3, happy: 3 }, false);
         $("#myCatEat").css({ "left": "54.5%", "bottom": "23%" });
         $("#myCatEat").fadeIn("slow", function () {
             setTimeout(function () {
@@ -287,18 +361,18 @@ function changeState(action) {
             }, 2000);
         });
     } else if (action === 'clean') {
-        updateStats({ clean: 10, health: 5, happy: 3 }, false);
+        updateStats({ clean: 15, health: 3, happy: 2 }, false);
         $("#myCatPupu").fadeIn("slow", function () {
             setTimeout(function () {
                 $("#myCatPupu").fadeOut("slow", function () { finishAction(); });
             }, 2000);
         });
     } else if (action === 'play') {
-        updateStats({ happy: 15 });
+        updateStats({ happy: 15, health: 2 });
         // 把 finishAction 傳入，動畫結束時自動觸發
         startPlaySequence(finishAction);
     } else if (action === 'drink') {
-        updateStats({ clean: 3, health: 5 });
+        updateStats({ clean: 8, health: 5 });
         $("#myCatEat").css({ "left": "63%", "bottom": "26%", "width": "12%" });
         $("#myCatEat").fadeIn("slow", function () {
             setTimeout(function () {
@@ -344,8 +418,8 @@ $(document).ready(function () {
         if (isProcessing) return;
         isProcessing = true;
         gameStats.foodClicks = 0;
-        unlockGame();
         updateStats({ money: 150 });
+        refreshLock(); // 如果還在生病或缺其他物資，維持鎖定
 
         setTimeout(() => {
             checkCostButtons();
@@ -360,8 +434,8 @@ $(document).ready(function () {
         if (isProcessing) return;
         isProcessing = true;
         gameStats.litterClicks = 0;
-        unlockGame();
         updateStats({ money: 250 });
+        refreshLock(); // 如果還在生病或缺其他物資，維持鎖定
 
         setTimeout(() => {
             checkCostButtons();
@@ -371,10 +445,11 @@ $(document).ready(function () {
     });
 
     $('#doctor').off("click").on("click", function () {
-        unlockGame();
+        gameStats.isLocked = false;
         updateStats({ full: 100, clean: 100, health: 100, happy: 100 });
         $(".energybar").removeClass("danger");
-        updateStats({ money: 1000 });
+        updateStats({ money: 2000 });
+        refreshLock(); // 物資用完時仍需先購買
         setTimeout(() => {
             checkCostButtons();
         }, 50);
@@ -383,19 +458,19 @@ $(document).ready(function () {
 
 
     // 能量條自動減少
-    var energyTypes = ['full', 'clean', 'health', 'happy']; // 對應 stats 的屬性名稱
+    var energyDecay = { full: 5, clean: 4, happy: 4, health: 3 };
 
-    energyTypes.forEach(function (type) {
-        setInterval(function () {
-            if (stats[type] > 0) {
-                // 使用動態鍵值(有可能是陣列中任何一項 非固定)傳入能量條更新函式
-                let updateObj = {};
-                updateObj[type] = -6;
-                updateStats(updateObj, false);
-            }
-        }, 5000);
-    });
-
+Object.keys(energyDecay).forEach(function (type) {
+    setInterval(function () {
+        // 尚未確認花費，或分頁在背景時暫停
+        if (!gameStarted || document.hidden) return;
+        if (stats[type] > 0) {
+            let updateObj = {};
+            updateObj[type] = -energyDecay[type];
+            updateStats(updateObj, false);
+        }
+    }, 8000);
+});
 
     $('#myCat').fadeIn("slow");
     currentCat = '#myCat';
@@ -406,21 +481,50 @@ $(document).ready(function () {
 
 
     //結算畫面用
-    $('.funButton img').on("click", function () {
-        trackEvent('click', 1);
-        if (gameAudit.totalClicks >= 30) {
-            $("#showReportLink").show();
+   $("#reportLink").on("click", function (e) {
+        if (gameAudit.totalClicks >= REPORT_THRESHOLD) {
+            saveGame();
+            return;
         }
+        e.preventDefault();
+        $("#megText").html(`再成功互動 ${REPORT_THRESHOLD - gameAudit.totalClicks} 次，就能看成果報告囉！`);
+        $("#message").fadeIn();
     });
 
-    $("#showReportLink").on("click", function () {
-        // 1. 抓取當前畫面上的錢
-        let finalMoney = parseInt($("#money").text());
-        // 2. 更新到你的 gameAudit 物件中 (為了存檔)
-        gameAudit.totalSpent = finalMoney;
-        gameAudit.saveData(); // 儲存更新後的錢
-
+    // 重新開始：清除紀錄後重新載入
+    $("#restartBtn").on("click", function () {
+        if (!window.confirm("確定要清除紀錄、重新開始嗎？")) return;
+        gameStarted = false; // 避免重新載入前又存檔
+        try {
+            localStorage.removeItem(SAVE_KEY);
+            localStorage.removeItem('myCatGameStats'); // 舊版紀錄
+        } catch (e) {
+            console.warn("無法清除遊戲紀錄", e);
+        }
+        window.location.reload();
     });
-
-
+ 
+    // 紀錄被其他分頁修改時，這個分頁停止存檔，避免覆蓋
+    window.addEventListener('storage', function (e) {
+        if (e.key !== SAVE_KEY || $("#staleModal").length) return;
+        gameStarted = false;
+        $('<div id="staleModal" class="meg costmodal"><div class="megcontent">' +
+            '<p>遊戲紀錄已在其他分頁更新</p><button type="button">在這裡繼續</button></div></div>')
+            .appendTo(".roombackground")
+            .find("button").on("click", () => window.location.reload());
+    });
+     // 按上一頁回到舊畫面時，重新讀取最新紀錄
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) window.location.reload();
+    });
+ 
+    // 有紀錄就接續，沒有就先選初始花費
+    setupCostPicker();
+    const saved = readSave();
+    if (saved) {
+        restoreGame(saved);
+    } else {
+        $("#costModal").css("display", "flex");
+    }
+    updateReportButton();
 });
