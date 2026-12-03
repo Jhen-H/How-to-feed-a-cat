@@ -825,14 +825,14 @@ body {
     }
 
     .allcat {
-        margin-top: 6%; 
+        margin-top: 10%; 
     }
     
     .funButton {
         bottom: calc(env(safe-area-inset-bottom, 0px) + 7%);
     }
     #showReportLink {
-        bottom: max(calc(env(safe-area-inset-bottom, 0px) + 20%), 170px);
+        bottom: max(calc(env(safe-area-inset-bottom, 0px) + 14%), 120px);
     }
 }
 
