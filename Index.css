@@ -812,7 +812,6 @@ body {
         width: max(100vw, calc(100vh * 768 / 1376));
         width: max(100vw, calc(100dvh * 768 / 1376));
         max-width: none;
-        margin-top: 5%;
     }
     .catroom::before {
         content: "";
@@ -824,6 +823,11 @@ body {
         background: url('./img/background-portrait.webp') center / 100% 100% no-repeat;
         z-index: -1;
     }
+
+    .allcat {
+        margin-top: 6%; 
+    }
+    
     .funButton {
         bottom: calc(env(safe-area-inset-bottom, 0px) + 7%);
     }
