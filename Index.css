@@ -482,6 +482,7 @@ body {
         bottom: max(16%, 120px);
     }
 }
+
  
 /* 動畫期間停用下方按鈕 */
 .funButton.busy img {
@@ -807,17 +808,26 @@ body {
         background-image: none;
         background-color: #e9e0d3;
     }
-    .roombackground::before {
+    .catroom {
+        width: max(100vw, calc(100vh * 768 / 1376));
+        width: max(100vw, calc(100dvh * 768 / 1376));
+        max-width: none;
+    }
+    .catroom::before {
         content: "";
         position: absolute;
-        top: -30px; left: -30px; right: -30px; bottom: -30px;
-        background: url('./img/background.webp') center / cover no-repeat;
-        filter: blur(14px);
+        left: 0; top: 50%;
+        width: 100%;
+        aspect-ratio: 768 / 1376;
+        transform: translateY(-50%);
+        background: url('./img/background-portrait.webp') center / 100% 100% no-repeat;
         z-index: -1;
     }
-    
-    .catroom {
-        background: url('./img/background.webp') center / 100% 100% no-repeat;
+    .funButton {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 7%);
+    }
+    #showReportLink {
+        bottom: max(calc(env(safe-area-inset-bottom, 0px) + 20%), 170px);
     }
 }
 
