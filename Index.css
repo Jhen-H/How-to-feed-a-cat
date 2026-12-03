@@ -804,9 +804,20 @@ body {
 
 @media (orientation: portrait) {
     .roombackground {
+        background-image: none;
         background-color: #e9e0d3;
-        background-size: 100% auto;
-        background-repeat: no-repeat;
+    }
+    .roombackground::before {
+        content: "";
+        position: absolute;
+        top: -30px; left: -30px; right: -30px; bottom: -30px;
+        background: url('./img/background.webp') center / cover no-repeat;
+        filter: blur(14px);
+        z-index: -1;
+    }
+    
+    .catroom {
+        background: url('./img/background.webp') center / 100% 100% no-repeat;
     }
 }
 
