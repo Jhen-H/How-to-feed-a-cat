@@ -823,12 +823,6 @@ body {
         background: url('./img/background-portrait.webp') center / 100% 100% no-repeat;
         z-index: -1;
     }
-
-    .allCat {
-       top: auto;
-        margin-top: 0;
-        transform: translateY(40px);
-    }
     
     .funButton {
         bottom: calc(env(safe-area-inset-bottom, 0px) + 7%);
