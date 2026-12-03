@@ -812,6 +812,7 @@ body {
         width: max(100vw, calc(100vh * 768 / 1376));
         width: max(100vw, calc(100dvh * 768 / 1376));
         max-width: none;
+        margin-top: 5%;
     }
     .catroom::before {
         content: "";
