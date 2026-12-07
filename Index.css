@@ -832,7 +832,7 @@ body {
     }
    #happyCat,
     #myCat {
-        transform: translateY(10px);
+        transform: translateX(-50%) translateY(10px);
     }
 }
 
