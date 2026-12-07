@@ -491,18 +491,30 @@ Object.keys(energyDecay).forEach(function (type) {
         $("#message").fadeIn();
     });
 
-    // 重新開始：清除紀錄後重新載入
-    $("#restartBtn").on("click", function () {
-        if (!window.confirm("確定要清除紀錄、重新開始嗎？")) return;
-        gameStarted = false; // 避免重新載入前又存檔
-        try {
-            localStorage.removeItem(SAVE_KEY);
-            localStorage.removeItem('myCatGameStats'); // 舊版紀錄
-        } catch (e) {
-            console.warn("無法清除遊戲紀錄", e);
-        }
-        window.location.reload();
-    });
+  // 點擊重新開始，開啟自訂彈窗
+$("#restartBtn").on("click", function () {
+    $("#resetModal").css("display", "flex");
+});
+
+// 點擊取消
+$("#cancelReset").on("click", function () {
+    $("#resetModal").hide();
+});
+
+// 點擊確認
+$("#confirmReset").on("click", function () {
+
+    gameStarted = false; // 避免重新載入前又存檔
+
+    try {
+        localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem('myCatGameStats');
+    } catch (e) {
+        console.warn("無法清除遊戲紀錄", e);
+    }
+
+    window.location.reload();
+});
  
     // 紀錄被其他分頁修改時，這個分頁停止存檔，避免覆蓋
     window.addEventListener('storage', function (e) {
