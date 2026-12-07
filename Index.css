@@ -830,6 +830,10 @@ body {
     #showReportLink {
         bottom: max(calc(env(safe-area-inset-bottom, 0px) + 16%), 140px);
     }
+   #happyCat,
+    #myCat {
+        transform: translateY(10px);
+    }
 }
 
 @media (max-height: 600px) {
